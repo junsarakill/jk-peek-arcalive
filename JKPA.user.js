@@ -2,12 +2,13 @@
 // ==UserScript==
 // @name         아카라이브 게시글 엿보기
 // @namespace    http://tampermonkey.net/
-// @version      0.1
+// @version      0.2
 // @author       JKAKK
 // @match        https://arca.live/*
 // @updateURL    https://raw.githubusercontent.com/junsarakill/jk-peek-arcalive/main/JKPA.user.js
 // @downloadURL  https://raw.githubusercontent.com/junsarakill/jk-peek-arcalive/main/JKPA.user.js
 // @grant        none
+// @noframes
 // ==/UserScript==
 
 (function()
