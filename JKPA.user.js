@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         아카라이브 게시글 엿보기
 // @namespace    http://tampermonkey.net/
-// @version      0.3
+// @version      0.4
 // @author       JKAKK
 // @match        https://arca.live/*
 // @updateURL    https://raw.githubusercontent.com/junsarakill/jk-peek-arcalive/main/JKPA.user.js
@@ -113,40 +113,7 @@
         return style;
     }
 
-    // 배경 스크롤을 게시글 스크롤로 변환
-    function animatePopupScroll(target)
-    {
-        scrollTargetY += target;
-
-        if (scrollAnimating)
-            return;
-
-        scrollAnimating = true;
-
-        function animate()
-        {
-            const diff = scrollTargetY - scrollCurrentY;
-
-            if (Math.abs(diff) < 0.5)
-            {
-                scrollCurrentY = scrollTargetY;
-                scrollAnimating = false;
-                return;
-            }
-
-            scrollCurrentY += diff * 0.35;
-
-            const frame = document.querySelector('#jkpa-frame');
-            const doc = frame?.contentDocument;
-
-            if (doc?.scrollingElement)
-                doc.scrollingElement.scrollTop = scrollCurrentY;
-
-            requestAnimationFrame(animate);
-        }
-
-        requestAnimationFrame(animate);
-    }
+    
 
     function createPopup(url)
     {
@@ -215,50 +182,112 @@
         log('팝업 제거 완료');
     }
 
+    // 배경 스크롤을 게시글 스크롤로 변환
+    function animatePopupScroll(target)
+    {
+        scrollTargetY += target;
+
+        if (scrollAnimating)
+            return;
+
+        scrollAnimating = true;
+
+        function animate()
+        {
+            const diff = scrollTargetY - scrollCurrentY;
+
+            if (Math.abs(diff) < 0.5)
+            {
+                scrollCurrentY = scrollTargetY;
+                scrollAnimating = false;
+                return;
+            }
+
+            scrollCurrentY += diff * 0.35;
+
+            const frame = document.querySelector('#jkpa-frame');
+            const doc = frame?.contentDocument;
+
+            if (doc?.scrollingElement)
+                doc.scrollingElement.scrollTop = scrollCurrentY;
+
+            requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    
     // 우측 사이드바 및 하단/포함 게시글 목록 제거 및 본문 영역 확장
-function hideRightSidebar(target)
-{
-    if (!target)
-        return;
-
-    const doc = target.tagName === 'IFRAME' ? target.contentDocument : target;
-    if (!doc)
-        return;
-
-    // 사이드바 제거
-    const sidebar = doc.querySelector('aside.sidebar.right-sidebar');
-    if (sidebar)
+    function hideRightSidebar(target)
     {
-        sidebar.remove();
-        log('우측 사이드바 제거 완료');
+        if (!target)
+            return;
+
+        const doc = target.tagName === 'IFRAME' 
+                    ? target.contentDocument : target;
+
+        if (!doc)
+            return;
+
+        removeUnnecessaryElements(doc);
+        expandArticleContent(doc);
     }
 
-    // included-article-list 제거
-    const includedList = doc.querySelector('div.included-article-list');
-    if (includedList)
+    // 불필요한 요소 제거
+    function removeUnnecessaryElements(doc)
     {
-        includedList.remove();
-        log('included-article-list 제거 완료');
+        const elements =
+        [
+            {
+                selector: 'aside.sidebar.right-sidebar',
+                message: '우측 사이드바 제거 완료'
+            },
+            {
+                selector: 'div.included-article-list',
+                message: 'included-article-list 제거 완료'
+            },
+            {
+                selector: 'div.btns-board',
+                message: 'btns-board 제거 완료'
+            }
+        ];
+
+        elements.forEach(({ selector, message }) =>
+        {
+            const element = doc.querySelector(selector);
+
+            if (element)
+            {
+                element.remove();
+                log(message);
+            }
+        });
     }
 
-    const btnsBoard = doc.querySelector('div.btns-board');
-    if (btnsBoard)
+    // 본문 영역 확장
+    function expandArticleContent(doc)
     {
-        btnsBoard.remove();
-        log('included-article-list 제거 완료');
+        // 본문 기준 상위 컨테이너 확장
+        const article = doc.querySelector('article.board-article, article.containe-fluid');
+
+        if (article && article.parentElement)
+            article.parentElement.classList.add('jkpa-expanded-parent');
+
+        // 확장 스타일 적용
+        applyArticleExpansionStyle(doc);
     }
 
-    // 본문 기준 상위 컨테이너 찾기
-    const article = doc.querySelector('article.board-article, article.containe-fluid');
-    if (article && article.parentElement)
+    // 본문 확장 CSS 적용
+    function applyArticleExpansionStyle(doc)
     {
-        article.parentElement.classList.add('jkpa-expanded-parent');
-    }
+        const styleId = 'jkpa-wide-body-style';
 
-    const styleId = 'jkpa-wide-body-style';
-    if (!doc.getElementById(styleId))
-    {
+        if (doc.getElementById(styleId))
+            return;
+
         const style = doc.createElement('style');
+
         style.id = styleId;
         style.textContent = `
             aside.sidebar.right-sidebar,
@@ -286,9 +315,10 @@ function hideRightSidebar(target)
                 grid-column: 1 / -1 !important;
             }
         `;
+
         (doc.head || doc.body || doc).appendChild(style);
     }
-}
+
 
     function log(msg)
     {
@@ -333,5 +363,5 @@ function hideRightSidebar(target)
         createPopup(url.href);
     });
 
-    // @@ 방문기록
+    // [ ] 방문기록
 })();
