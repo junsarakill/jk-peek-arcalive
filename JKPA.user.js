@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         아카라이브 게시글 엿보기
 // @namespace    http://tampermonkey.net/
-// @version      0.2
+// @version      0.3
 // @author       JKAKK
 // @match        https://arca.live/*
 // @updateURL    https://raw.githubusercontent.com/junsarakill/jk-peek-arcalive/main/JKPA.user.js
@@ -16,6 +16,11 @@
     'use strict';
 
     const IS_DEBUG = false;
+
+    // 게시글 스크롤 이벤트용
+    let scrollTargetY = 0;
+    let scrollCurrentY = 0;
+    let scrollAnimating = false;
 
     // 팝업 HTML 생성
     function createPopupHTML()
@@ -108,7 +113,41 @@
         return style;
     }
 
-    // 팝업 생성
+    // 배경 스크롤을 게시글 스크롤로 변환
+    function animatePopupScroll(target)
+    {
+        scrollTargetY += target;
+
+        if (scrollAnimating)
+            return;
+
+        scrollAnimating = true;
+
+        function animate()
+        {
+            const diff = scrollTargetY - scrollCurrentY;
+
+            if (Math.abs(diff) < 0.5)
+            {
+                scrollCurrentY = scrollTargetY;
+                scrollAnimating = false;
+                return;
+            }
+
+            scrollCurrentY += diff * 0.35;
+
+            const frame = document.querySelector('#jkpa-frame');
+            const doc = frame?.contentDocument;
+
+            if (doc?.scrollingElement)
+                doc.scrollingElement.scrollTop = scrollCurrentY;
+
+            requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+    }
+
     function createPopup(url)
     {
         closePopup();
@@ -120,18 +159,42 @@
         document.body.appendChild(overlay);
 
         const frame = overlay.querySelector('#jkpa-frame');
-        frame.addEventListener('load', () =>
-        {
+
+        frame.addEventListener('load', () => {
             hideRightSidebar(frame);
         });
+
         frame.src = url;
 
         overlay.querySelector('#jkpa-close').addEventListener('click', closePopup);
 
+        // 오버레이 전체에서 스크롤을 iframe으로 전달
+        overlay.addEventListener('wheel', (e) =>
+        {
+            if (e.target === frame)
+                return;
+
+            e.preventDefault();
+
+            const doc = frame.contentDocument;
+            if (!doc)
+                return;
+
+            if (!scrollAnimating)
+            {
+                scrollCurrentY = doc.scrollingElement.scrollTop;
+                scrollTargetY = scrollCurrentY;
+            }
+
+            animatePopupScroll(e.deltaY);
+        },
+        {
+            passive: false
+        });
+
         // 배경(오버레이) 클릭 감지
         overlay.addEventListener('click', (e) =>
         {
-            // 오버레이 자체를 클릭한 경우만 배경 클릭으로 처리
             if (e.target === overlay)
             {
                 log('배경 부분 클릭');
@@ -270,6 +333,5 @@ function hideRightSidebar(target)
         createPopup(url.href);
     });
 
-    // @@ 스크롤 락
     // @@ 방문기록
 })();
