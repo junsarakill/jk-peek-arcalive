@@ -1,8 +1,9 @@
 
 // ==UserScript==
-// @name         아카라이브 게시글 엿보기
+// @name         Arcalive Peeker
+// @description  아카라이브 게시글을 페이지에서 우클릭으로 열람 가능
 // @namespace    http://tampermonkey.net/
-// @version      0.4
+// @version      0.5
 // @author       JKAKK
 // @match        https://arca.live/*
 // @updateURL    https://raw.githubusercontent.com/junsarakill/jk-peek-arcalive/main/JKPA.user.js
